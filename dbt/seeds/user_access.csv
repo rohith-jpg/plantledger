@@ -1,0 +1,6 @@
+user_email,role,allowed_channel,allowed_machine
+plant.manager@plantledger.example,plant_manager,ALL,ALL
+arg.sales@plantledger.example,sales_arg,ARG,ALL
+oem.sales@plantledger.example,sales_oem,OEM,ALL
+fur1.supervisor@plantledger.example,line_supervisor,ALL,FUR-1
+fur2.supervisor@plantledger.example,line_supervisor,ALL,FUR-2

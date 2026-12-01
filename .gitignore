@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+data/
+output/
+bi/export/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+logs/
+.env
+*.duckdb
+*.duckdb.wal
+.DS_Store
+dbt/.user.yml

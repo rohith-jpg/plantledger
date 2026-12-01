@@ -1,0 +1,14 @@
+version: 2
+models:
+  - name: int_production_shift
+    description: MES + sensor + labor joined at machine-shift grain.
+    tests:
+      - dbt_utils_unique_combination: {columns: [prod_date, machine, shift]}
+  - name: int_sales_reconciled
+    description: Shipments full-outer-joined to invoices on barcode with a reconciliation status.
+    columns:
+      - name: barcode
+        tests: [unique, not_null]
+      - name: recon_status
+        tests:
+          - accepted_values: {values: ['Matched', 'Shipped, not invoiced', 'Invoiced, no packing scan']}

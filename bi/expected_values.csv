@@ -1,0 +1,9 @@
+measure_and_filter,expected_value
+"Revenue (all)",76306891.510000
+"Revenue (ARG only, RLS sales_arg)",44760212.314000
+"Gross Margin % (all)",0.552549
+"Units Shipped (2026-11)",53293.000000
+"Unreconciled Lites",49.000000
+"OEE (FUR-1, all time)",0.763417
+"OEE (FUR-2, all time)",0.833411
+"Scrap Rate (all)",0.023380

@@ -1,0 +1,11 @@
+version: 2
+seeds:
+  - name: user_access
+    description: Row-level-security entitlements. One row per user; ALL = no restriction on that dimension.
+    columns:
+      - name: user_email
+        tests: [unique, not_null]
+      - name: role
+        tests:
+          - accepted_values:
+              values: [plant_manager, sales_arg, sales_oem, line_supervisor]

@@ -1,0 +1,70 @@
+version: 2
+models:
+  - name: dim_date
+    description: Calendar dimension (one row per day across all fact dates).
+    columns:
+      - {name: date_key, description: YYYYMMDD integer surrogate key, tests: [unique, not_null]}
+      - {name: date_day, tests: [unique, not_null]}
+  - name: dim_item
+    description: Finished-glass item master with BOM-rolled standard unit cost (material + labor + overhead).
+    columns:
+      - {name: item, tests: [unique, not_null]}
+      - {name: channel, tests: [{accepted_values: {values: ['ARG', 'OEM']}}]}
+      - {name: std_unit_cost, description: Standard cost per lite, tests: [not_null]}
+  - name: dim_material
+    columns:
+      - {name: material, tests: [unique, not_null]}
+  - name: dim_machine
+    columns:
+      - {name: machine, tests: [unique, not_null]}
+  - name: dim_customer
+    columns:
+      - {name: customer, tests: [unique, not_null]}
+      - {name: channel, tests: [{accepted_values: {values: ['ARG', 'OEM']}}]}
+  - name: dim_user_access
+    description: Row-level-security entitlements used by the BI layer.
+    columns:
+      - {name: user_email, tests: [unique, not_null]}
+  - name: fct_production_shift
+    description: One row per machine-shift. Grain = (prod_date, machine, shift).
+    tests:
+      - dbt_utils_unique_combination: {columns: [prod_date, machine, shift]}
+    columns:
+      - name: date_key
+        tests: [not_null, {relationships: {to: ref('dim_date'), field: date_key}}]
+      - name: machine
+        tests: [not_null, {relationships: {to: ref('dim_machine'), field: machine}}]
+      - {name: oee, description: Availability x Performance x Quality, tests: [{between: {min_value: 0, max_value: 1}}]}
+      - {name: availability, tests: [{between: {min_value: 0, max_value: 1}}]}
+      - {name: quality, tests: [{between: {min_value: 0, max_value: 1}}]}
+      - {name: recipe, tests: [{accepted_values: {values: ['A', 'B']}}]}
+  - name: fct_downtime
+    description: One row per MES downtime event.
+    columns:
+      - name: machine
+        tests: [{relationships: {to: ref('dim_machine'), field: machine}}]
+      - name: reason
+        tests:
+          - accepted_values: {values: ['Mechanical', 'Changeover', 'Material shortage', 'Quality hold', 'Electrical']}
+  - name: fct_sales
+    description: Barcode-grain sales fact (incremental) with reconciliation status and standard margin.
+    columns:
+      - {name: barcode, tests: [unique, not_null]}
+      - name: item
+        tests: [{relationships: {to: ref('dim_item'), field: item}}]
+      - name: customer
+        tests: [{relationships: {to: ref('dim_customer'), field: customer}}]
+  - name: fct_purchases
+    description: Purchase-order receipts with purchase price variance vs standard.
+    columns:
+      - {name: po_id, tests: [unique, not_null]}
+      - name: material
+        tests: [{relationships: {to: ref('dim_material'), field: material}}]
+  - name: mart_budget_vs_actual
+    description: Monthly budget vs actual by account with variance % and favorable flag.
+    tests:
+      - dbt_utils_unique_combination: {columns: [month, account]}
+  - name: mart_oee_monthly
+    description: Monthly OEE by machine (from totals) with month-over-month change.
+    tests:
+      - dbt_utils_unique_combination: {columns: [month, machine]}

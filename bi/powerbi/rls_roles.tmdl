@@ -1,0 +1,15 @@
+/// Row-level security roles (TMDL). Dynamic RLS: the signed-in user's email is looked up in dim_user_access.
+/// dim_user_access has NO relationship to the facts; filters are applied through the expressions below.
+
+role 'Dynamic Channel and Machine'
+	modelPermission: read
+
+	tablePermission fct_sales =
+			VAR u = LOOKUPVALUE ( dim_user_access[allowed_channel], dim_user_access[user_email], USERPRINCIPALNAME () )
+			RETURN u = "ALL" || fct_sales[channel] = u
+
+	tablePermission fct_production_shift =
+			VAR m = LOOKUPVALUE ( dim_user_access[allowed_machine], dim_user_access[user_email], USERPRINCIPALNAME () )
+			RETURN m = "ALL" || fct_production_shift[machine] = m
+
+	tablePermission dim_user_access = dim_user_access[user_email] = USERPRINCIPALNAME ()

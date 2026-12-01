@@ -1,0 +1,59 @@
+// PlantLedger - Power BI measure library (import the star schema exported by bi/export_model.py)
+// Relationships: fct_sales[item] -> dim_item[item], fct_sales[customer] -> dim_customer[customer],
+//                fct_sales[ship_date] -> dim_date[date_day], fct_production_shift[date_key] -> dim_date[date_key],
+//                fct_production_shift[machine] -> dim_machine[machine]. Mark dim_date as the date table.
+
+// ---------- Sales
+Units Shipped = CALCULATE ( COUNTROWS ( fct_sales ), NOT ISBLANK ( fct_sales[ship_date] ) )
+
+Revenue = CALCULATE ( SUM ( fct_sales[unit_price] ), fct_sales[recon_status] = "Matched" )
+
+Std COGS = CALCULATE ( SUM ( fct_sales[std_unit_cost] ), fct_sales[recon_status] = "Matched" )
+
+Gross Margin = [Revenue] - [Std COGS]
+
+Gross Margin % = DIVIDE ( [Gross Margin], [Revenue] )
+
+Revenue YTD = TOTALYTD ( [Revenue], dim_date[date_day] )
+
+Revenue PM = CALCULATE ( [Revenue], DATEADD ( dim_date[date_day], -1, MONTH ) )
+
+Revenue MoM % = DIVIDE ( [Revenue] - [Revenue PM], [Revenue PM] )
+
+Revenue Rolling 3M =
+CALCULATE ( [Revenue], DATESINPERIOD ( dim_date[date_day], MAX ( dim_date[date_day] ), -3, MONTH ) )
+
+// Rank customers within whatever filter context is active (ALLSELECTED keeps slicers)
+Customer Revenue Rank =
+IF ( HASONEVALUE ( dim_customer[customer] ),
+     RANKX ( ALLSELECTED ( dim_customer[customer] ), [Revenue], , DESC, DENSE ) )
+
+// Pareto: cumulative share of revenue by customer
+Customer Cumulative % =
+VAR cur = [Revenue]
+VAR tbl = ADDCOLUMNS ( ALLSELECTED ( dim_customer[customer] ), "@rev", [Revenue] )
+RETURN DIVIDE ( SUMX ( FILTER ( tbl, [@rev] >= cur ), [@rev] ), SUMX ( tbl, [@rev] ) )
+
+Unreconciled Lites = CALCULATE ( COUNTROWS ( fct_sales ), fct_sales[recon_status] <> "Matched" )
+
+// ---------- Production / OEE (from totals, never AVERAGE of shift ratios)
+Availability = DIVIDE ( SUM ( fct_production_shift[run_min] ), SUM ( fct_production_shift[planned_min] ) )
+
+Performance = DIVIDE ( SUM ( fct_production_shift[ideal_output_min] ), SUM ( fct_production_shift[run_min] ) )
+
+Quality = DIVIDE ( SUM ( fct_production_shift[good_count] ), SUM ( fct_production_shift[total_count] ) )
+
+OEE = [Availability] * [Performance] * [Quality]
+
+Scrap Rate = DIVIDE ( SUM ( fct_production_shift[scrap_count] ), SUM ( fct_production_shift[total_count] ) )
+
+// OEE gap of the selected machine vs the best machine, ignoring the machine filter
+OEE Gap to Best =
+VAR best = MAXX ( ALL ( dim_machine[machine] ), [OEE] )
+RETURN [OEE] - best
+
+// ---------- Budget vs actual (mart_budget_vs_actual)
+Budget = SUM ( mart_budget_vs_actual[budget] )
+Actual = SUM ( mart_budget_vs_actual[actual] )
+Variance = [Actual] - [Budget]
+Variance % = DIVIDE ( [Variance], [Budget] )

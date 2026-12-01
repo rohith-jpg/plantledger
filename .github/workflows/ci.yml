@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  duckdb:
+    name: Pipeline + tests (DuckDB)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - name: Full pipeline (simulate -> EL -> dbt build -> analytics -> BI -> Excel)
+        run: python run_all.py
+      - run: pytest -q
+      - name: Source freshness
+        run: cd dbt && DBT_PROFILES_DIR=. dbt source freshness
+
+  postgres:
+    name: dbt build + row-level security (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_PASSWORD: postgres, POSTGRES_DB: plantledger}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env: {PGHOST: localhost, PGUSER: postgres, PGPASSWORD: postgres, PGDATABASE: plantledger, DBT_TARGET: postgres}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements-dev.txt
+      - run: python src/simulate.py
+      - run: python ingestion/extract_load.py --target postgres --full-refresh
+      - run: cd dbt && DBT_PROFILES_DIR=. dbt build
+      - run: python sql/run_sql.py --target postgres
+      - name: RLS - ARG sales user sees only ARG rows, unknown user sees none
+        run: |
+          psql -v ON_ERROR_STOP=1 -f sql/rls_demo.sql
+          arg=$(psql -tA -c "set role bi_reader; set app.user_email='arg.sales@plantledger.example'; select count(distinct channel) || ':' || min(channel) from marts.fct_sales" | tail -1)
+          none=$(psql -tA -c "set role bi_reader; set app.user_email='nobody@x'; select count(*) from marts.fct_sales" | tail -1)
+          echo "arg=$arg none=$none"; test "$arg" = "1:ARG"; test "$none" = "0"
+
+  airflow:
+    name: Airflow DAG integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install "apache-airflow==3.1.8" --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-3.1.8/constraints-3.12.txt"
+      - run: |
+          export AIRFLOW_HOME=$RUNNER_TEMP/airflow AIRFLOW__CORE__DAGS_FOLDER=$PWD/orchestration/dags AIRFLOW__CORE__LOAD_EXAMPLES=False
+          airflow db migrate > /dev/null
+          python - <<'PY'
+          from airflow.models.dagbag import DagBag
+          b = DagBag(dag_folder="orchestration/dags", include_examples=False)
+          assert not b.import_errors, b.import_errors
+          d = b.get_dag("plantledger_daily")
+          ids = {t.task_id for t in d.tasks}
+          assert {"extract_load", "dbt_build", "experiments", "finance"} <= ids, ids
+          assert "dbt_build" in d.get_task("extract_load").get_flat_relative_ids(upstream=False)
+          print(len(ids), "tasks OK")
+          PY

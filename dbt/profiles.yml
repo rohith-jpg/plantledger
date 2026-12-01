@@ -1,0 +1,17 @@
+# Default target: DuckDB file built by ingestion/extract_load.py. Postgres target used in CI.
+plantledger:
+  target: "{{ env_var('DBT_TARGET', 'duckdb') }}"
+  outputs:
+    duckdb:
+      type: duckdb
+      path: "{{ env_var('PLANTLEDGER_DUCKDB', '../data/warehouse.duckdb') }}"
+      threads: 4
+    postgres:
+      type: postgres
+      host: "{{ env_var('PGHOST', 'localhost') }}"
+      port: "{{ env_var('PGPORT', '5432') | int }}"
+      user: "{{ env_var('PGUSER', 'postgres') }}"
+      password: "{{ env_var('PGPASSWORD', '') }}"
+      dbname: "{{ env_var('PGDATABASE', 'plantledger') }}"
+      schema: analytics
+      threads: 4

@@ -1,0 +1,12 @@
+version: 2
+models:
+  - name: stg_erp__purchase_orders
+    columns: [{name: po_id, tests: [unique, not_null]}]
+  - name: stg_erp__labor
+    tests: [{dbt_utils_unique_combination: {columns: [work_date, machine, shift]}}]
+  - name: stg_mes__production
+    tests: [{dbt_utils_unique_combination: {columns: [prod_date, machine, shift]}}]
+  - name: stg_barcode__shipments
+    columns: [{name: barcode, tests: [unique, not_null]}]
+  - name: stg_erp__invoices
+    columns: [{name: barcode, tests: [unique, not_null]}]

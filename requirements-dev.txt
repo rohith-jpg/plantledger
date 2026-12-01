@@ -1,0 +1,6 @@
+-r requirements.txt
+dbt-postgres>=1.9
+psycopg[binary]>=3.1
+uvicorn>=0.29
+pytest>=8
+ruff>=0.5

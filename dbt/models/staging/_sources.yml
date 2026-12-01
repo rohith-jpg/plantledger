@@ -1,0 +1,23 @@
+version: 2
+sources:
+  - name: raw
+    description: Untransformed loads from ingestion/extract_load.py (ERP via REST API, MES/sensor/barcode via Parquet).
+    schema: raw
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 26, period: hour}
+      error_after: {count: 50, period: hour}
+    tables:
+      - {name: erp_items, description: ERP item master (finished glass part numbers)}
+      - {name: erp_materials, description: ERP raw-material master with standard cost and inventory parameters}
+      - {name: erp_bom, description: Bill of materials (item -> material quantity per unit)}
+      - {name: erp_purchase_orders, description: Purchase-order receipts}
+      - {name: erp_material_issues, description: Monthly material issued to production vs BOM standard}
+      - {name: erp_labor, description: Labor hours per shift crew, including SPC-training flag}
+      - {name: erp_invoices, description: Per-lite invoice lines (keyed by barcode)}
+      - {name: erp_budget, description: Monthly budget by account}
+      - {name: mes_machines, description: MES machine master}
+      - {name: mes_production, description: MES shift production counts}
+      - {name: mes_downtime, description: MES downtime events}
+      - {name: sensor_furnace, description: Furnace historian averages per shift}
+      - {name: inv_shipments, description: Barcode packing/shipping scans}
