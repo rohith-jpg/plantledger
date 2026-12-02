@@ -35,11 +35,27 @@ st.markdown("""
 
 
 # ----------------------------------------------------------------------------- data
+def _ready() -> bool:
+    return WAREHOUSE.exists() and (OUT / "PlantLedger_Model.xlsx").exists()
+
+
 def ensure_pipeline():
-    if not WAREHOUSE.exists() or not (OUT / "finance_summary.json").exists():
-        with st.spinner("First run: building the warehouse and analytics (about a minute)..."):
-            import run_all
-            run_all.main(quiet=True)
+    """Build once per container. A file lock stops several first visitors from building at the same time
+    (DuckDB allows one writer)."""
+    if _ready():
+        return
+    import fcntl
+    lock = ROOT / "data" / ".bootstrap.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with st.spinner("First run: building the warehouse and analytics (a few minutes on a cold start)..."):
+        with open(lock, "w") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX)          # waits while another session builds
+            try:
+                if not _ready():
+                    import run_all
+                    run_all.main(quiet=True)
+            finally:
+                fcntl.flock(fh, fcntl.LOCK_UN)
 
 
 @st.cache_data(show_spinner=False)

@@ -1,6 +1,10 @@
 <p align="center"><img src="assets/banner.svg" alt="PlantLedger" width="100%"></p>
 
 <p align="center">
+  <a href="https://plantledger.streamlit.app"><img src="https://static.streamlit.io/badges/streamlit_badge_black_white.svg" alt="Open the live app"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/rohith-jpg/plantledger/actions/workflows/ci.yml"><img src="https://github.com/rohith-jpg/plantledger/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/dbt-star%20schema-FF694B?logo=dbt&logoColor=white" alt="dbt">
   <img src="https://img.shields.io/badge/DuckDB%20%7C%20PostgreSQL-warehouse-4169E1?logo=postgresql&logoColor=white" alt="DuckDB or PostgreSQL">
@@ -48,7 +52,8 @@ including the $1.19M unfavorable material price variance that started when float
 
 ## Screenshots
 
-Real captures of `streamlit run app/app.py` on the simulated data.
+Real captures of the app on the simulated data. Live version: **https://plantledger.streamlit.app**
+(the first visit after the app sleeps rebuilds the warehouse, which takes a few minutes).
 
 | Overview | Experiments & causal inference |
 |---|---|
